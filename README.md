@@ -27,7 +27,7 @@ with `ssh -T git@github.com`).
 client starts each session. Installing once is faster and makes launches near-instant:
 
 ```bash
-npm install -g "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.1.0"
+npm install -g "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.1.2"
 ```
 
 Then point the client at the installed command:
@@ -54,15 +54,15 @@ Claude Code: `claude mcp add familysearch --env FS_ACCESS_TOKEN=<token> -- famil
   "mcpServers": {
     "familysearch": {
       "command": "npx",
-      "args": ["-y", "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.1.0"],
+      "args": ["-y", "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.1.2"],
       "env": { "FS_ACCESS_TOKEN": "<your token>", "FS_ENVIRONMENT": "production" }
     }
   }
 }
 ```
 
-Note: the first run clones and builds both repos (~60–90s) — and npx re-resolves on each launch, so
-prefer the global install above for day-to-day use.
+Note: npx re-resolves the git URL on each launch (~10–25s) even though the package ships prebuilt,
+so prefer the global install above for day-to-day use.
 
 ### Environment variables
 
