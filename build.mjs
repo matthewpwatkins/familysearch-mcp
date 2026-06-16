@@ -2,9 +2,10 @@
 // into a single self-contained dist/index.js so installs need no build step or
 // dev tools. Node built-ins stay external automatically (platform: node).
 import { build } from "esbuild";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, rmSync } from "node:fs";
 
 const outfile = "dist/index.js";
+rmSync("dist", { recursive: true, force: true });
 await build({
   entryPoints: ["src/index.ts"],
   bundle: true,
