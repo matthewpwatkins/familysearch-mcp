@@ -1,0 +1,37 @@
+{
+  "name": "familysearch-mcp",
+  "version": "0.1.0",
+  "description": "Model Context Protocol server for the FamilySearch API",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "bin": {
+    "familysearch-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js",
+    "prepare": "tsc -p tsconfig.json"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "familysearch-client": "git+ssh://git@github.com/matthewpwatkins/familysearch-client.git#v0.1.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.5.0",
+    "typescript": "^5.5.4"
+  }
+}

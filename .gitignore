@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+
+# Persisted FamilySearch token store (never commit secrets)
+.fs-token.json
+*.token.json
