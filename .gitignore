@@ -1,6 +1,7 @@
 node_modules/
-dist/
 *.tsbuildinfo
+# dist/ is committed: it ships the prebuilt, self-contained bundle so installs
+# need no build step or dev tools.
 .env
 .env.*
 !.env.example
