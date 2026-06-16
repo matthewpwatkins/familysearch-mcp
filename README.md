@@ -21,35 +21,48 @@ You supply a FamilySearch **session/access token** — the value from a logged-i
 Requires Node 18+ and SSH access to the private repos (you, as the owner, already have this — verify
 with `ssh -T git@github.com`).
 
-### Claude Code
+### Recommended: install once, launch instantly
+
+`npx git+ssh://…` re-resolves the git URL on every launch (~25s+), which is slow for a server your
+client starts each session. Installing once is faster and makes launches near-instant:
 
 ```bash
-claude mcp add familysearch \
-  --env FS_ACCESS_TOKEN=<your token> \
-  -- npx -y "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git"
+npm install -g "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.1.0"
 ```
 
-### Claude Desktop / Cursor / other MCP clients
+Then point the client at the installed command:
 
-Add to the client's MCP server config (e.g. `claude_desktop_config.json`):
+```json
+{
+  "mcpServers": {
+    "familysearch": {
+      "command": "familysearch-mcp",
+      "env": { "FS_ACCESS_TOKEN": "<your token>", "FS_ENVIRONMENT": "production" }
+    }
+  }
+}
+```
+
+Update later with `npm install -g "git+ssh://…familysearch-mcp.git#vX.Y.Z"`.
+
+Claude Code: `claude mcp add familysearch --env FS_ACCESS_TOKEN=<token> -- familysearch-mcp`
+
+### Alternative: npx (no install step)
 
 ```json
 {
   "mcpServers": {
     "familysearch": {
       "command": "npx",
-      "args": ["-y", "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git"],
-      "env": {
-        "FS_ACCESS_TOKEN": "<your token>",
-        "FS_ENVIRONMENT": "production"
-      }
+      "args": ["-y", "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.1.0"],
+      "env": { "FS_ACCESS_TOKEN": "<your token>", "FS_ENVIRONMENT": "production" }
     }
   }
 }
 ```
 
-`npx` clones and builds on first run (cached afterward). To pin a version, append a tag:
-`...familysearch-mcp.git#v0.1.0`.
+Note: the first run clones and builds both repos (~60–90s) — and npx re-resolves on each launch, so
+prefer the global install above for day-to-day use.
 
 ### Environment variables
 
