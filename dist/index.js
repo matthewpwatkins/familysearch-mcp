@@ -23974,6 +23974,152 @@ function registerAuthTools(server, ctx) {
   );
 }
 
+// src/tools/formatters.ts
+function slimType(uri) {
+  if (!uri) return void 0;
+  if (uri.startsWith("data:,")) {
+    const raw2 = uri.slice(6);
+    return raw2 ? decodeURIComponent(raw2.replace(/\+/g, " ")) : void 0;
+  }
+  const slash = uri.lastIndexOf("/");
+  const raw = slash >= 0 ? uri.slice(slash + 1) : uri;
+  return raw ? decodeURIComponent(raw.replace(/\+/g, " ")) : void 0;
+}
+function slimFact(fact) {
+  const type = slimType(fact.type);
+  if (!type) return null;
+  return {
+    type,
+    ...fact.date?.original ? { date: fact.date.original } : {},
+    ...fact.place?.original ? { place: fact.place.original } : {}
+  };
+}
+function slimPersonDisplay(p) {
+  const d = p.display ?? {};
+  return {
+    id: p.id,
+    ...d.name ? { name: d.name } : {},
+    ...d.gender ? { gender: d.gender } : {},
+    ...d.lifespan ? { lifespan: d.lifespan } : {}
+  };
+}
+function formatPerson(raw) {
+  const facts = raw.facts ?? [];
+  const birthFact = facts.find((f) => f.type?.endsWith("/Birth"));
+  const deathFact = facts.find((f) => f.type?.endsWith("/Death"));
+  const otherFacts = facts.filter((f) => !f.type?.endsWith("/Birth") && !f.type?.endsWith("/Death")).map(slimFact).filter(Boolean);
+  return {
+    id: raw.id,
+    name: raw.display?.name,
+    gender: raw.display?.gender,
+    ...raw.living !== void 0 ? { living: raw.living } : {},
+    ...birthFact ? {
+      birth: {
+        ...birthFact.date?.original ? { date: birthFact.date.original } : {},
+        ...birthFact.place?.original ? { place: birthFact.place.original } : {}
+      }
+    } : {},
+    ...deathFact ? {
+      death: {
+        ...deathFact.date?.original ? { date: deathFact.date.original } : {},
+        ...deathFact.place?.original ? { place: deathFact.place.original } : {}
+      }
+    } : {},
+    ...otherFacts.length > 0 ? { facts: otherFacts } : {}
+  };
+}
+function formatPersonWithRelationships(raw, pid) {
+  const persons = raw.persons ?? [];
+  const personMap = /* @__PURE__ */ new Map();
+  for (const p of persons) personMap.set(p.id, slimPersonDisplay(p));
+  const subject = personMap.get(pid) ?? { id: pid };
+  const spouses = (raw.relationships ?? []).filter((r) => (!r.type || r.type.endsWith("/Couple")) && (r.person1?.resourceId === pid || r.person2?.resourceId === pid)).map((r) => {
+    const otherId = r.person1?.resourceId === pid ? r.person2?.resourceId : r.person1?.resourceId;
+    const other = personMap.get(otherId) ?? { id: otherId };
+    return { ...other, relationshipId: r.id };
+  });
+  const parents = [];
+  const children = [];
+  for (const r of raw.childAndParentsRelationships ?? []) {
+    if (r.child?.resourceId === pid) {
+      if (r.parent1?.resourceId) {
+        const p = personMap.get(r.parent1.resourceId);
+        if (p) parents.push(p);
+      }
+      if (r.parent2?.resourceId) {
+        const p = personMap.get(r.parent2.resourceId);
+        if (p) parents.push(p);
+      }
+    } else if (r.parent1?.resourceId === pid || r.parent2?.resourceId === pid) {
+      const childId = r.child?.resourceId;
+      const p = personMap.get(childId);
+      if (p) children.push(p);
+    }
+  }
+  return {
+    person: subject,
+    ...spouses.length > 0 ? { spouses } : {},
+    ...parents.length > 0 ? { parents } : {},
+    ...children.length > 0 ? { children } : {}
+  };
+}
+function formatAncestry(raw) {
+  const persons = (raw.persons ?? []).map((p) => ({
+    ...slimPersonDisplay(p),
+    ahnentafel: p.display?.ascendancyNumber
+  }));
+  return { persons };
+}
+function formatDescendancy(raw) {
+  const persons = (raw.persons ?? []).map((p) => ({
+    ...slimPersonDisplay(p),
+    position: p.display?.descendancyNumber
+  }));
+  return { persons };
+}
+function formatSearchResults(raw) {
+  const results = (raw.results ?? []).map((r) => {
+    const d = r.person?.display ?? {};
+    return {
+      id: r.person?.id,
+      name: d.name,
+      gender: d.gender,
+      ...d.birthDate || d.birthPlace ? { birth: { ...d.birthDate ? { date: d.birthDate } : {}, ...d.birthPlace ? { place: d.birthPlace } : {} } } : {},
+      ...d.deathDate || d.deathPlace ? { death: { ...d.deathDate ? { date: d.deathDate } : {}, ...d.deathPlace ? { place: d.deathPlace } : {} } } : {},
+      score: r.score
+    };
+  });
+  return { total: raw.total ?? results.length, results };
+}
+function formatMemories(raw) {
+  const items = Array.isArray(raw) ? raw : raw.sourceDescriptions ?? [];
+  return items.map((m) => ({
+    id: m.id,
+    type: m.mediaType,
+    url: m.links?.["image"]?.href ?? m.about,
+    ...m.links?.["image-thumbnail"]?.href ? { thumbnailUrl: m.links["image-thumbnail"].href } : {},
+    title: m.titles?.[0]?.value ?? m.artifactMetadata?.[0]?.titles?.[0]?.value ?? null,
+    description: m.descriptions?.[0]?.value ?? m.artifactMetadata?.[0]?.descriptions?.[0]?.value ?? null
+  }));
+}
+function formatSources(raw) {
+  const items = Array.isArray(raw) ? raw : raw.sourceDescriptions ?? [];
+  return items.map((s) => ({
+    id: s.id,
+    title: s.titles?.[0]?.value ?? null,
+    citation: s.citations?.[0]?.value ?? null,
+    url: s.about ?? null,
+    ...s.notes?.[0]?.text ? { notes: s.notes[0].text } : {}
+  }));
+}
+function formatCurrentUser(raw) {
+  return {
+    id: raw.id,
+    displayName: raw.displayName,
+    personId: raw.personId
+  };
+}
+
 // src/tools/read.ts
 var PID = external_exports.string().min(1).describe("FamilySearch Family Tree person id (PID), e.g. 'L123-456'.");
 var readOnly = (title) => ({ title, readOnlyHint: true });
@@ -23987,7 +24133,7 @@ function registerReadTools(server, ctx) {
       inputSchema: {},
       annotations: readOnly("Get current user")
     },
-    handle(() => client.users.getCurrent())
+    handle(async () => formatCurrentUser(await client.users.getCurrent()))
   );
   server.registerTool(
     "get_person",
@@ -23997,7 +24143,7 @@ function registerReadTools(server, ctx) {
       inputSchema: { pid: PID },
       annotations: readOnly("Get person")
     },
-    handle(({ pid }) => client.persons.getPerson(pid))
+    handle(async ({ pid }) => formatPerson(await client.persons.getPerson(pid)))
   );
   server.registerTool(
     "get_person_with_relationships",
@@ -24007,7 +24153,7 @@ function registerReadTools(server, ctx) {
       inputSchema: { pid: PID },
       annotations: readOnly("Get person with relationships")
     },
-    handle(({ pid }) => client.persons.getPersonWithRelationships(pid))
+    handle(async ({ pid }) => formatPersonWithRelationships(await client.persons.getPersonWithRelationships(pid), pid))
   );
   server.registerTool(
     "get_ancestry",
@@ -24021,7 +24167,7 @@ function registerReadTools(server, ctx) {
       annotations: readOnly("Get ancestry")
     },
     handle(
-      ({ pid, generations }) => client.pedigree.getAncestry(pid, generations !== void 0 ? { generations } : {})
+      async ({ pid, generations }) => formatAncestry(await client.pedigree.getAncestry(pid, generations !== void 0 ? { generations } : {}))
     )
   );
   server.registerTool(
@@ -24036,7 +24182,7 @@ function registerReadTools(server, ctx) {
       annotations: readOnly("Get descendancy")
     },
     handle(
-      ({ pid, generations }) => client.pedigree.getDescendancy(pid, generations !== void 0 ? { generations } : {})
+      async ({ pid, generations }) => formatDescendancy(await client.pedigree.getDescendancy(pid, generations !== void 0 ? { generations } : {}))
     )
   );
   server.registerTool(
@@ -24064,9 +24210,9 @@ function registerReadTools(server, ctx) {
       },
       annotations: readOnly("Search persons")
     },
-    handle((args) => {
+    handle(async (args) => {
       const { count, ...query } = args;
-      return client.search.persons(query, count !== void 0 ? { count } : {});
+      return formatSearchResults(await client.search.persons(query, count !== void 0 ? { count } : {}));
     })
   );
   server.registerTool(
@@ -24077,7 +24223,7 @@ function registerReadTools(server, ctx) {
       inputSchema: { pid: PID },
       annotations: readOnly("Get person memories")
     },
-    handle(({ pid }) => client.memories.forPerson(pid))
+    handle(async ({ pid }) => formatMemories(await client.memories.forPerson(pid)))
   );
   server.registerTool(
     "get_person_sources",
@@ -24087,7 +24233,7 @@ function registerReadTools(server, ctx) {
       inputSchema: { pid: PID },
       annotations: readOnly("Get person sources")
     },
-    handle(({ pid }) => client.sources.forPerson(pid))
+    handle(async ({ pid }) => formatSources(await client.sources.forPerson(pid)))
   );
 }
 

@@ -54,7 +54,7 @@ Update later with `npm install -g "git+ssh://…familysearch-mcp.git#vX.Y.Z"`.
 
 Claude Code:
 ```bash
-claude mcp add familysearch familysearch-mcp --env FS_USERNAME=<username> --env FS_PASSWORD=<password> --env FS_ENVIRONMENT=production
+claude mcp add --scope user familysearch familysearch-mcp --env FS_USERNAME=<username> --env FS_PASSWORD=<password> --env FS_ENVIRONMENT=production
 ```
 
 ### Alternative: npx (no install step)
@@ -73,12 +73,12 @@ claude mcp add familysearch familysearch-mcp --env FS_USERNAME=<username> --env 
 
 Claude Code (macOS/Linux):
 ```bash
-claude mcp add familysearch npx -y "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.2.0" --env FS_USERNAME=<username> --env FS_PASSWORD=<password> --env FS_ENVIRONMENT=production
+claude mcp add --scope user familysearch npx -y "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.2.0" --env FS_USERNAME=<username> --env FS_PASSWORD=<password> --env FS_ENVIRONMENT=production
 ```
 
 Claude Code (Windows — requires `cmd /c` wrapper due to a [known CLI bug](https://github.com/anthropics/claude-code/issues/3825)):
 ```bash
-claude mcp add familysearch cmd /c npx -y "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.2.0" --env FS_USERNAME=<username> --env FS_PASSWORD=<password> --env FS_ENVIRONMENT=production
+claude mcp add --scope user familysearch cmd /c npx -y "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.2.0" --env FS_USERNAME=<username> --env FS_PASSWORD=<password> --env FS_ENVIRONMENT=production
 ```
 
 Note: npx re-resolves the git URL on each launch (~10–25s) even though the package ships prebuilt,

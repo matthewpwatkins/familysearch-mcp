@@ -2,6 +2,16 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { handle } from "./helpers.js";
 import type { ServerContext } from "../config.js";
+import {
+  formatPerson,
+  formatPersonWithRelationships,
+  formatAncestry,
+  formatDescendancy,
+  formatSearchResults,
+  formatMemories,
+  formatSources,
+  formatCurrentUser,
+} from "./formatters.js";
 
 const PID = z
   .string()
@@ -22,7 +32,7 @@ export function registerReadTools(server: McpServer, ctx: ServerContext): void {
       inputSchema: {},
       annotations: readOnly("Get current user"),
     },
-    handle(() => client.users.getCurrent()),
+    handle(async () => formatCurrentUser(await client.users.getCurrent())),
   );
 
   server.registerTool(
@@ -33,7 +43,7 @@ export function registerReadTools(server: McpServer, ctx: ServerContext): void {
       inputSchema: { pid: PID },
       annotations: readOnly("Get person"),
     },
-    handle(({ pid }) => client.persons.getPerson(pid)),
+    handle(async ({ pid }) => formatPerson(await client.persons.getPerson(pid))),
   );
 
   server.registerTool(
@@ -46,7 +56,7 @@ export function registerReadTools(server: McpServer, ctx: ServerContext): void {
       inputSchema: { pid: PID },
       annotations: readOnly("Get person with relationships"),
     },
-    handle(({ pid }) => client.persons.getPersonWithRelationships(pid)),
+    handle(async ({ pid }) => formatPersonWithRelationships(await client.persons.getPersonWithRelationships(pid), pid)),
   );
 
   server.registerTool(
@@ -67,8 +77,8 @@ export function registerReadTools(server: McpServer, ctx: ServerContext): void {
       },
       annotations: readOnly("Get ancestry"),
     },
-    handle(({ pid, generations }) =>
-      client.pedigree.getAncestry(pid, generations !== undefined ? { generations } : {}),
+    handle(async ({ pid, generations }) =>
+      formatAncestry(await client.pedigree.getAncestry(pid, generations !== undefined ? { generations } : {})),
     ),
   );
 
@@ -89,8 +99,8 @@ export function registerReadTools(server: McpServer, ctx: ServerContext): void {
       },
       annotations: readOnly("Get descendancy"),
     },
-    handle(({ pid, generations }) =>
-      client.pedigree.getDescendancy(pid, generations !== undefined ? { generations } : {}),
+    handle(async ({ pid, generations }) =>
+      formatDescendancy(await client.pedigree.getDescendancy(pid, generations !== undefined ? { generations } : {})),
     ),
   );
 
@@ -121,9 +131,9 @@ export function registerReadTools(server: McpServer, ctx: ServerContext): void {
       },
       annotations: readOnly("Search persons"),
     },
-    handle((args) => {
+    handle(async (args) => {
       const { count, ...query } = args;
-      return client.search.persons(query, count !== undefined ? { count } : {});
+      return formatSearchResults(await client.search.persons(query, count !== undefined ? { count } : {}));
     }),
   );
 
@@ -135,7 +145,7 @@ export function registerReadTools(server: McpServer, ctx: ServerContext): void {
       inputSchema: { pid: PID },
       annotations: readOnly("Get person memories"),
     },
-    handle(({ pid }) => client.memories.forPerson(pid)),
+    handle(async ({ pid }) => formatMemories(await client.memories.forPerson(pid))),
   );
 
   server.registerTool(
@@ -146,6 +156,6 @@ export function registerReadTools(server: McpServer, ctx: ServerContext): void {
       inputSchema: { pid: PID },
       annotations: readOnly("Get person sources"),
     },
-    handle(({ pid }) => client.sources.forPerson(pid)),
+    handle(async ({ pid }) => formatSources(await client.sources.forPerson(pid))),
   );
 }
