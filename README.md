@@ -71,13 +71,19 @@ claude mcp add familysearch --env FS_USERNAME=<username> --env FS_PASSWORD=<pass
 }
 ```
 
-Claude Code:
+Claude Code (macOS/Linux):
 ```bash
 claude mcp add familysearch --env FS_USERNAME=<username> --env FS_PASSWORD=<password> --env FS_ENVIRONMENT=production -- npx -y "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.2.0"
 ```
 
+Claude Code (Windows — requires `cmd /c` wrapper due to a [known CLI bug](https://github.com/anthropics/claude-code/issues/3825)):
+```bash
+claude mcp add familysearch --env FS_USERNAME=<username> --env FS_PASSWORD=<password> --env FS_ENVIRONMENT=production -- cmd /c npx -y "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.2.0"
+```
+
 Note: npx re-resolves the git URL on each launch (~10–25s) even though the package ships prebuilt,
-so prefer the global install above for day-to-day use.
+so prefer the global install above for day-to-day use. On Windows especially, global install avoids
+the `cmd /c` workaround and its potential stdio pipe issues.
 
 ### Environment variables
 
