@@ -49,10 +49,13 @@ export function registerAuthTools(server: McpServer, ctx: ServerContext): void {
       const hasToken = await ctx.tokenProvider.hasToken();
       return ok({
         environment: ctx.environment,
+        autoLogin: ctx.autoLogin,
         tokenSet: hasToken,
         hint: hasToken
           ? undefined
-          : "No token set. Use set_access_token or the FS_ACCESS_TOKEN env var.",
+          : ctx.autoLogin
+            ? "No token cached yet — one will be acquired automatically on the first API call."
+            : "No token set. Use set_access_token, FS_ACCESS_TOKEN, or supply FS_USERNAME + FS_PASSWORD for auto-login.",
       });
     },
   );

@@ -8,13 +8,20 @@ Private repo, installed over your GitHub SSH auth — no registry or tokens requ
 
 ## Authentication
 
-You supply a FamilySearch **session/access token** — the value from a logged-in
-`familysearch.org` browser session's `localStorage`. It's short-lived (expires after inactivity /
-~24h), so:
+Supply your FamilySearch username and password via env vars. The server logs in
+automatically on first use and re-authenticates whenever the session expires — no manual
+token copying required.
 
-- Set it initially via the `FS_ACCESS_TOKEN` env var, and/or
-- Call the **`set_access_token`** tool at runtime to paste a fresh one (no restart). It's persisted
-  to `~/.familysearch/token-<env>.json` and reused across restarts.
+```
+FS_USERNAME=your.username
+FS_PASSWORD=yourpassword
+```
+
+The acquired session token is persisted to `~/.familysearch/token-<env>.json` and reused
+across restarts.
+
+> **Note:** Auto-login targets production only. For beta/integration, use `FS_ACCESS_TOKEN`
+> instead.
 
 ## Install
 
@@ -27,7 +34,7 @@ with `ssh -T git@github.com`).
 client starts each session. Installing once is faster and makes launches near-instant:
 
 ```bash
-npm install -g "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.1.2"
+npm install -g "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.2.0"
 ```
 
 Then point the client at the installed command:
@@ -37,7 +44,7 @@ Then point the client at the installed command:
   "mcpServers": {
     "familysearch": {
       "command": "familysearch-mcp",
-      "env": { "FS_ACCESS_TOKEN": "<your token>", "FS_ENVIRONMENT": "production" }
+      "env": { "FS_USERNAME": "<username>", "FS_PASSWORD": "<password>", "FS_ENVIRONMENT": "production" }
     }
   }
 }
@@ -47,7 +54,7 @@ Update later with `npm install -g "git+ssh://…familysearch-mcp.git#vX.Y.Z"`.
 
 Claude Code:
 ```bash
-claude mcp add familysearch --env FS_ACCESS_TOKEN=<token> --env FS_ENVIRONMENT=production -- familysearch-mcp
+claude mcp add familysearch --env FS_USERNAME=<username> --env FS_PASSWORD=<password> --env FS_ENVIRONMENT=production -- familysearch-mcp
 ```
 
 ### Alternative: npx (no install step)
@@ -57,8 +64,8 @@ claude mcp add familysearch --env FS_ACCESS_TOKEN=<token> --env FS_ENVIRONMENT=p
   "mcpServers": {
     "familysearch": {
       "command": "npx",
-      "args": ["-y", "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.1.2"],
-      "env": { "FS_ACCESS_TOKEN": "<your token>", "FS_ENVIRONMENT": "production" }
+      "args": ["-y", "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.2.0"],
+      "env": { "FS_USERNAME": "<username>", "FS_PASSWORD": "<password>", "FS_ENVIRONMENT": "production" }
     }
   }
 }
@@ -66,7 +73,7 @@ claude mcp add familysearch --env FS_ACCESS_TOKEN=<token> --env FS_ENVIRONMENT=p
 
 Claude Code:
 ```bash
-claude mcp add familysearch --env FS_ACCESS_TOKEN=<token> --env FS_ENVIRONMENT=production -- npx -y "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.1.2"
+claude mcp add familysearch --env FS_USERNAME=<username> --env FS_PASSWORD=<password> --env FS_ENVIRONMENT=production -- npx -y "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.2.0"
 ```
 
 Note: npx re-resolves the git URL on each launch (~10–25s) even though the package ships prebuilt,
@@ -74,12 +81,14 @@ so prefer the global install above for day-to-day use.
 
 ### Environment variables
 
-| Variable          | Default                              | Purpose                                    |
-| ----------------- | ------------------------------------ | ------------------------------------------ |
-| `FS_ACCESS_TOKEN` | (none)                               | Initial session token (optional).          |
-| `FS_ENVIRONMENT`  | `production`                         | `production` \| `beta` \| `integration`.   |
-| `FS_TOKEN_STORE`  | `~/.familysearch/token-<env>.json`   | Where the token is persisted (mode 0600).  |
-| `FS_USER_AGENT`   | `familysearch-mcp-server/0.1.0`      | `User-Agent` header.                       |
+| Variable          | Default                              | Purpose                                                  |
+| ----------------- | ------------------------------------ | -------------------------------------------------------- |
+| `FS_USERNAME`     | (none)                               | FamilySearch username — enables auto-login.              |
+| `FS_PASSWORD`     | (none)                               | FamilySearch password — enables auto-login.              |
+| `FS_ENVIRONMENT`  | `production`                         | `production` \| `beta` \| `integration`.                 |
+| `FS_TOKEN_STORE`  | `~/.familysearch/token-<env>.json`   | Where the session token is persisted (mode 0600).        |
+| `FS_ACCESS_TOKEN` | (none)                               | Manual session token — overrides auto-login if set.      |
+| `FS_USER_AGENT`   | `familysearch-mcp-server/0.1.0`      | `User-Agent` header.                                     |
 
 ## Tools
 

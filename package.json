@@ -1,6 +1,6 @@
 {
   "name": "familysearch-mcp",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Model Context Protocol server for the FamilySearch API",
   "type": "module",
   "license": "MIT",
@@ -28,7 +28,7 @@
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@types/node": "^22.5.0",
     "esbuild": "^0.28.1",
-    "familysearch-client": "git+ssh://git@github.com/matthewpwatkins/familysearch-client.git#v0.1.0",
+    "familysearch-client": "github:matthewpwatkins/familysearch-client#v0.2.0",
     "typescript": "^5.5.4",
     "zod": "^3.25.0"
   }

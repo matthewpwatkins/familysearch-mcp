@@ -3,7 +3,9 @@ import { join } from "node:path";
 import {
   FamilySearchClient,
   FileTokenStore,
+  LoginCredentialProvider,
   TokenProvider,
+  type CredentialProvider,
   type Environment,
 } from "familysearch-client";
 
@@ -11,6 +13,7 @@ export interface ServerContext {
   client: FamilySearchClient;
   tokenProvider: TokenProvider;
   environment: Environment;
+  autoLogin: boolean;
 }
 
 function parseEnvironment(value: string | undefined): Environment {
@@ -40,11 +43,24 @@ export function buildContext(env: NodeJS.ProcessEnv = process.env): ServerContex
     store: new FileTokenStore(storePath),
   });
 
+  const username = env.FS_USERNAME;
+  const password = env.FS_PASSWORD;
+  const autoLogin = Boolean(username && password);
+
+  const credentials: CredentialProvider = autoLogin
+    ? new LoginCredentialProvider({
+        username: username!,
+        password: password!,
+        environment,
+        tokenProvider,
+      })
+    : tokenProvider;
+
   const client = new FamilySearchClient({
     environment,
-    credentials: tokenProvider,
+    credentials,
     userAgent: env.FS_USER_AGENT ?? "familysearch-mcp-server/0.1.0",
   });
 
-  return { client, tokenProvider, environment };
+  return { client, tokenProvider, environment, autoLogin };
 }

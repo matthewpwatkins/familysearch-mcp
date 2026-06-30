@@ -21120,6 +21120,7 @@ var ENVIRONMENTS = {
     authBaseUrl: "https://identint.familysearch.org"
   }
 };
+var TOKEN_PATH = "/cis-web/oauth2/v3/token";
 function resolveHosts(env) {
   const hosts = ENVIRONMENTS[env];
   if (!hosts) {
@@ -23749,6 +23750,113 @@ function isNotFound(err) {
   return typeof err === "object" && err !== null && err.code === "ENOENT";
 }
 
+// node_modules/familysearch-client/dist/auth/login.js
+var WEB_CLIENT_ID = "a02f100000TnN56AAF";
+var LOGIN_PATH = "/login";
+var FSLoginError = class extends FSAuthError {
+  constructor(message) {
+    super(message);
+    this.name = "FSLoginError";
+  }
+};
+async function loginWithCredentials(username, password, environment = "production") {
+  const { authBaseUrl } = ENVIRONMENTS[environment];
+  const tokenRes = await fetch(`${authBaseUrl}${TOKEN_PATH}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: `grant_type=unauthenticated_session&client_id=${WEB_CLIENT_ID}&ip_address=0.0.0.0`
+  });
+  if (!tokenRes.ok) {
+    throw new FSLoginError(`Failed to obtain anonymous session: HTTP ${tokenRes.status}`);
+  }
+  const { access_token: anonToken } = await tokenRes.json();
+  if (!anonToken) {
+    throw new FSLoginError("Unexpected response from token endpoint: no access_token");
+  }
+  const loginUrl = `${authBaseUrl}${LOGIN_PATH}`;
+  const credentials = `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`;
+  const authHeaders = {
+    Authorization: `Bearer ${anonToken}`,
+    "Content-Type": "application/x-www-form-urlencoded",
+    Accept: "application/json"
+  };
+  const bootstrap = await fetch(loginUrl, {
+    method: "POST",
+    redirect: "manual",
+    headers: authHeaders,
+    body: credentials
+  });
+  const bootstrapCookies = getSetCookies(bootstrap);
+  const earlySession = extractCookieValue(bootstrapCookies, "fssessionid");
+  if (earlySession)
+    return earlySession;
+  const xsrfToken = extractCookieValue(bootstrapCookies, "XSRF-TOKEN");
+  if (!xsrfToken) {
+    throw new FSLoginError(`Login bootstrap returned HTTP ${bootstrap.status} with no XSRF-TOKEN cookie`);
+  }
+  const loginRes = await fetch(loginUrl, {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      ...authHeaders,
+      Cookie: bootstrapCookies.map((c) => c.split(";")[0]).join("; ")
+    },
+    body: `${credentials}&_csrf=${xsrfToken}`
+  });
+  const sessionId = extractCookieValue(getSetCookies(loginRes), "fssessionid");
+  if (!sessionId) {
+    throw new FSLoginError(`Login failed (HTTP ${loginRes.status}). Verify your username and password.`);
+  }
+  return sessionId;
+}
+function getSetCookies(response) {
+  return response.headers.getSetCookie?.() ?? [];
+}
+function extractCookieValue(cookies, name) {
+  const prefix = `${name}=`;
+  const match = cookies.find((c) => c.startsWith(prefix));
+  return match?.split(";")[0]?.slice(prefix.length);
+}
+
+// node_modules/familysearch-client/dist/auth/loginCredentialProvider.js
+var LoginCredentialProvider = class {
+  username;
+  password;
+  environment;
+  tokenProvider;
+  loginPromise = null;
+  constructor(options) {
+    this.username = options.username;
+    this.password = options.password;
+    this.environment = options.environment ?? "production";
+    this.tokenProvider = options.tokenProvider;
+  }
+  async getAccessToken() {
+    if (await this.tokenProvider.hasToken()) {
+      return this.tokenProvider.getAccessToken();
+    }
+    this.loginPromise ??= this.doLogin().finally(() => {
+      this.loginPromise = null;
+    });
+    return this.loginPromise;
+  }
+  async invalidate() {
+    await this.tokenProvider.invalidate();
+  }
+  async doLogin() {
+    try {
+      const sessionId = await loginWithCredentials(this.username, this.password, this.environment);
+      await this.tokenProvider.setToken(sessionId);
+      return sessionId;
+    } catch (err) {
+      if (err instanceof FSLoginError) {
+        throw new FSAuthError(err.message);
+      }
+      throw err;
+    }
+  }
+};
+
 // src/config.ts
 function parseEnvironment(value) {
   switch ((value ?? "production").toLowerCase()) {
@@ -23772,12 +23880,21 @@ function buildContext(env = process.env) {
     ...env.FS_ACCESS_TOKEN ? { initialToken: env.FS_ACCESS_TOKEN } : {},
     store: new FileTokenStore(storePath)
   });
+  const username = env.FS_USERNAME;
+  const password = env.FS_PASSWORD;
+  const autoLogin = Boolean(username && password);
+  const credentials = autoLogin ? new LoginCredentialProvider({
+    username,
+    password,
+    environment,
+    tokenProvider
+  }) : tokenProvider;
   const client = new FamilySearchClient({
     environment,
-    credentials: tokenProvider,
+    credentials,
     userAgent: env.FS_USER_AGENT ?? "familysearch-mcp-server/0.1.0"
   });
-  return { client, tokenProvider, environment };
+  return { client, tokenProvider, environment, autoLogin };
 }
 
 // src/tools/helpers.ts
@@ -23849,8 +23966,9 @@ function registerAuthTools(server, ctx) {
       const hasToken = await ctx.tokenProvider.hasToken();
       return ok({
         environment: ctx.environment,
+        autoLogin: ctx.autoLogin,
         tokenSet: hasToken,
-        hint: hasToken ? void 0 : "No token set. Use set_access_token or the FS_ACCESS_TOKEN env var."
+        hint: hasToken ? void 0 : ctx.autoLogin ? "No token cached yet \u2014 one will be acquired automatically on the first API call." : "No token set. Use set_access_token, FS_ACCESS_TOKEN, or supply FS_USERNAME + FS_PASSWORD for auto-login."
       });
     }
   );
