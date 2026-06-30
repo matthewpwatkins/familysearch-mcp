@@ -45,7 +45,10 @@ Then point the client at the installed command:
 
 Update later with `npm install -g "git+ssh://…familysearch-mcp.git#vX.Y.Z"`.
 
-Claude Code: `claude mcp add familysearch --env FS_ACCESS_TOKEN=<token> -- familysearch-mcp`
+Claude Code:
+```bash
+claude mcp add familysearch --env FS_ACCESS_TOKEN=<token> --env FS_ENVIRONMENT=production -- familysearch-mcp
+```
 
 ### Alternative: npx (no install step)
 
@@ -59,6 +62,11 @@ Claude Code: `claude mcp add familysearch --env FS_ACCESS_TOKEN=<token> -- famil
     }
   }
 }
+```
+
+Claude Code:
+```bash
+claude mcp add familysearch --env FS_ACCESS_TOKEN=<token> --env FS_ENVIRONMENT=production -- npx -y "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.1.2"
 ```
 
 Note: npx re-resolves the git URL on each launch (~10–25s) even though the package ships prebuilt,
