@@ -23892,7 +23892,7 @@ function buildContext(env = process.env) {
   const client = new FamilySearchClient({
     environment,
     credentials,
-    userAgent: env.FS_USER_AGENT ?? "familysearch-mcp-server/0.1.0"
+    userAgent: env.FS_USER_AGENT ?? `familysearch-mcp-server/${"0.2.1"}`
   });
   return { client, tokenProvider, environment, autoLogin };
 }
@@ -24356,7 +24356,7 @@ async function main() {
   const ctx = buildContext();
   const server = new McpServer({
     name: "familysearch-mcp-server",
-    version: "0.1.0"
+    version: "0.2.1"
   });
   registerAuthTools(server, ctx);
   registerReadTools(server, ctx);

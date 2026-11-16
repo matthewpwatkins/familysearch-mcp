@@ -34,8 +34,14 @@ with `ssh -T git@github.com`).
 client starts each session. Installing once is faster and makes launches near-instant:
 
 ```bash
-npm install -g "git+ssh://git@github.com/matthewpwatkins/familysearch-mcp.git#v0.2.0"
+git clone --branch v0.2.1 git@github.com:matthewpwatkins/familysearch-mcp.git ~/familysearch-mcp
+npm install -g ~/familysearch-mcp
 ```
+
+Install from a local clone. On npm 10, `npm install -g "git+ssh://…"` can leave the global
+command pointing into a temporary clone that npm deletes afterwards, so the command
+vanishes (`familysearch-mcp: No such file or directory`) and the MCP client reports
+"connection closed".
 
 Then point the client at the installed command:
 
@@ -50,7 +56,7 @@ Then point the client at the installed command:
 }
 ```
 
-Update later with `npm install -g "git+ssh://…familysearch-mcp.git#vX.Y.Z"`.
+Update later with `git -C ~/familysearch-mcp fetch --tags && git -C ~/familysearch-mcp checkout vX.Y.Z && npm install -g ~/familysearch-mcp`.
 
 Claude Code:
 ```bash
