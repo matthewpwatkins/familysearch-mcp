@@ -6,8 +6,10 @@ import { registerAuthTools } from "./tools/auth.js";
 import { registerReadTools } from "./tools/read.js";
 import { registerWriteTools } from "./tools/write.js";
 import { registerRawTools } from "./tools/raw.js";
+import { installSignInUserAgent } from "./signInUserAgent.js";
 
 async function main(): Promise<void> {
+  installSignInUserAgent();
   const ctx = buildContext();
 
   const server = new McpServer({

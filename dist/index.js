@@ -24497,8 +24497,39 @@ function registerRawTools(server, ctx) {
   );
 }
 
+// src/signInUserAgent.ts
+var SIGN_IN_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+var signInHosts = new Set(
+  Object.values(ENVIRONMENTS).map((hosts) => new URL(hosts.authBaseUrl).host)
+);
+function requestHost(input) {
+  try {
+    if (typeof input === "string") return new URL(input).host;
+    if (input instanceof URL) return input.host;
+    return new URL(input.url).host;
+  } catch {
+    return void 0;
+  }
+}
+function installSignInUserAgent(userAgent = SIGN_IN_USER_AGENT) {
+  const original = globalThis.fetch;
+  if (original.__fsSignInUA) return;
+  const wrapped = (async (input, init) => {
+    const host = requestHost(input);
+    if (!host || !signInHosts.has(host)) return original(input, init);
+    const headers = new Headers(
+      init?.headers ?? (input instanceof Request ? input.headers : void 0)
+    );
+    if (!headers.has("User-Agent")) headers.set("User-Agent", userAgent);
+    return original(input, { ...init, headers });
+  });
+  wrapped.__fsSignInUA = true;
+  globalThis.fetch = wrapped;
+}
+
 // src/index.ts
 async function main() {
+  installSignInUserAgent();
   const ctx = buildContext();
   const server = new McpServer({
     name: "familysearch-mcp-server",
