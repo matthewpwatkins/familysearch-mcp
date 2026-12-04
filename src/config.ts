@@ -59,7 +59,7 @@ export function buildContext(env: NodeJS.ProcessEnv = process.env): ServerContex
   const client = new FamilySearchClient({
     environment,
     credentials,
-    userAgent: env.FS_USER_AGENT ?? "familysearch-mcp-server/0.1.0",
+    userAgent: env.FS_USER_AGENT ?? `familysearch-mcp-server/${__PKG_VERSION__}`,
   });
 
   return { client, tokenProvider, environment, autoLogin };

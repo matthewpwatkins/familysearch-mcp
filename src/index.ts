@@ -14,7 +14,7 @@ async function main(): Promise<void> {
 
   const server = new McpServer({
     name: "familysearch-mcp-server",
-    version: "0.1.0",
+    version: __PKG_VERSION__,
   });
 
   registerAuthTools(server, ctx);
